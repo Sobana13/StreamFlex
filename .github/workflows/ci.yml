@@ -1,3 +1,4 @@
+
 name: StreamFlex CI
 
 on:
@@ -23,5 +24,19 @@ jobs:
           test -f k8s/deployment.yaml
           test -f k8s/service.yaml
 
-      - name: Build Docker image
-        run: docker build -t streamflex:${{ github.sha }} .
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: sobana1312/streamflex:latest
