@@ -1,0 +1,35 @@
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: streamflex-deployment
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: streamflex
+
+  template:
+    metadata:
+      labels:
+        app: streamflex
+
+    spec:
+      containers:
+        - name: streamflex
+          image: streamflex:latest
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 80
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "128Mi"

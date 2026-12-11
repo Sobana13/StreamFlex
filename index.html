@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamFlex - Movies & Entertainment</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <header class="navbar">
+        <div class="logo">Stream<span>Flex</span></div>
+
+        <nav class="nav-links">
+            <a href="#" class="active">Home</a>
+            <a href="#movies">Movies</a>
+            <a href="#languages">Languages</a>
+        </nav>
+
+        <div class="nav-search">
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search movies..."
+            >
+            <button id="searchBtn">Search</button>
+        </div>
+
+        <button class="menu-toggle" id="menuToggle">☰</button>
+    </header>
+
+    <!-- Mobile Navigation -->
+    <div class="mobile-menu" id="mobileMenu">
+        <a href="#">Home</a>
+        <a href="#movies">Movies</a>
+        <a href="#languages">Languages</a>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <p class="hero-tag">WELCOME TO STREAMFLEX</p>
+
+            <h1>Unlimited Movies.<br>
+                Unlimited Entertainment.</h1>
+
+            <p class="hero-description">
+                Discover your favorite movies from Tamil,
+                Telugu, Hindi, Malayalam and English cinema.
+            </p>
+
+            <a href="#movies" class="hero-btn">
+                Explore Movies →
+            </a>
+        </div>
+    </section>
+
+    <!-- Language Categories -->
+    <section class="language-section" id="languages">
+        <h2>Browse by Language</h2>
+
+        <div class="language-buttons">
+            <button class="language-btn active"
+                data-language="All">All Movies</button>
+
+            <button class="language-btn"
+                data-language="Tamil">Tamil</button>
+
+            <button class="language-btn"
+                data-language="Telugu">Telugu</button>
+
+            <button class="language-btn"
+                data-language="Hindi">Hindi</button>
+
+            <button class="language-btn"
+                data-language="Malayalam">Malayalam</button>
+
+            <button class="language-btn"
+                data-language="English">English</button>
+        </div>
+    </section>
+
+    <!-- Movie Section -->
+    <main class="movies-section" id="movies">
+
+        <div class="section-heading">
+            <div>
+                <h2>Popular Movies</h2>
+                <p>Explore our movie collection</p>
+            </div>
+        </div>
+
+        <div class="movie-grid" id="movieGrid">
+
+            <!-- Movie cards are generated using JavaScript -->
+
+        </div>
+
+        <p class="no-results" id="noResults">
+            No movies found. Try another search!
+        </p>
+
+    </main>
+
+    <!-- Video Player Modal -->
+    <div class="video-modal" id="videoModal">
+
+        <div class="video-container">
+
+            <button class="close-btn" id="closeModal">
+                ✕
+            </button>
+
+            <h2 id="videoTitle">Now Playing</h2>
+
+            <video id="moviePlayer" controls playsinline>
+                <source
+                    src=https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4
+                    type="video/mp4"
+                >
+                Your browser does not support video playback.
+            </video>
+
+            <p class="demo-note">
+                StreamFlex Demo Video - Sample playback only.
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="logo">Stream<span>Flex</span></div>
+
+        <p>
+            Your entertainment destination.
+        </p>
+
+        <p class="copyright">
+            © 2026 StreamFlex. Educational demo project.
+        </p>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
