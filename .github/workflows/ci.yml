@@ -1,0 +1,27 @@
+name: StreamFlex CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Verify project files
+        run: |
+          test -f Dockerfile
+          test -f index.html
+          test -f style.css
+          test -f script.js
+          test -f k8s/deployment.yaml
+          test -f k8s/service.yaml
+
+      - name: Build Docker image
+        run: docker build -t streamflex:${{ github.sha }} .
