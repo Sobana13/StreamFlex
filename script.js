@@ -241,13 +241,21 @@ function searchMovies() {
 
 
 // Search button click
-
-searchBtn.addEventListener("click", searchMovies);
-
+searchBtn.addEventListener("click", (event) => {
+    event.preventDefault();
+    searchMovies();
+});
 
 // Search while typing
-
 searchInput.addEventListener("input", searchMovies);
+
+// Search when pressing Enter
+searchInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        searchMovies();
+    }
+});
 
 
 // ===================================
