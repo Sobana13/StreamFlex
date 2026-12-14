@@ -216,7 +216,14 @@ function displayMovies(movieList) {
 // ===================================
 
 function searchMovies() {
-
+    if (!window.STREAMFLEX_FEATURES.movieSearch) {
+        movieGrid.innerHTML = "";
+        searchInput.disabled = true;
+        searchBtn.disabled = true;
+        noResults.style.display = "block";
+        noResults.textContent = "Movie Search is currently disabled.";
+        return;
+    }
     const searchText = searchInput.value
         .trim()
         .toLowerCase();
@@ -392,7 +399,15 @@ document.querySelectorAll(".mobile-menu a").forEach((link) => {
 
 // Display all 20 movies when website loads
 
-displayMovies(movies);
+if (window.STREAMFLEX_FEATURES.movieSearch) {
+    displayMovies(movies);
+} else {
+    movieGrid.innerHTML = "";
+    searchInput.disabled = true;
+    searchBtn.disabled = true;
+    noResults.style.display = "block";
+    noResults.textContent = "Movie Search is currently disabled.";
+}
 
 console.log("Welcome to StreamFlex!");
 

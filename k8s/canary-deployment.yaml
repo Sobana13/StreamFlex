@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: streamflex-canary
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: streamflex
+      version: canary
+  template:
+    metadata:
+      labels:
+        app: streamflex
+        version: canary
+    spec:
+      containers:
+        - name: streamflex
+          image: sobana1312/streamflex:canary-v2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "128Mi"

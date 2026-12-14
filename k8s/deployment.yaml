@@ -1,31 +1,29 @@
 
 apiVersion: apps/v1
 kind: Deployment
-
 metadata:
   name: streamflex-deployment
-
 spec:
   replicas: 2
-
   selector:
     matchLabels:
       app: streamflex
-
   template:
     metadata:
       labels:
         app: streamflex
-
     spec:
       containers:
         - name: streamflex
-          image: streamflex:latest
+          image: sobana1312/streamflex:latest
           imagePullPolicy: IfNotPresent
-
           ports:
             - containerPort: 80
-
+          volumeMounts:
+            - name: feature-config-volume
+              mountPath: /usr/share/nginx/html/feature-config.js
+              subPath: feature-config.js
+              readOnly: true
           resources:
             requests:
               cpu: "100m"
@@ -33,3 +31,19 @@ spec:
             limits:
               cpu: "500m"
               memory: "128Mi"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 15
+            periodSeconds: 20
+      volumes:
+        - name: feature-config-volume
+          configMap:
+            name: streamflex-feature-config
