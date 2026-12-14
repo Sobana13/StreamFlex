@@ -13,6 +13,7 @@ spec:
       labels:
         app: streamflex
     spec:
+      priorityClassName: streamflex-app-priority
       containers:
         - name: streamflex
           image: sobana1312/streamflex:latest
