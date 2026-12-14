@@ -22,6 +22,11 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
+          volumeMounts:
+            - name: feature-config-volume
+              mountPath: /usr/share/nginx/html/feature-config.js
+              subPath: feature-config.js
+              readOnly: true
           resources:
             requests:
               cpu: "100m"
@@ -29,3 +34,7 @@ spec:
             limits:
               cpu: "500m"
               memory: "128Mi"
+      volumes:
+        - name: feature-config-volume
+          configMap:
+            name: streamflex-feature-config
