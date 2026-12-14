@@ -382,3 +382,177 @@ the generated JSON reports are retained as evidence.
 | Stable/canary load and soak | Executed | 30-second, 2-user load and 120-second, 1-user soak succeeded on both targets; see execution table. |
 | Non-disruptive resilience checks | Executed | One application 404 and one local connection refusal; neither is a cluster failure test. |
 | Production capacity / 20x load | Not validated | Single-node cluster and no sustained or production-scale test. |
+
+## Remaining Member 2 work and integration plan
+
+Status in this section is current as of 2026-12-14. It separates evidence
+already collected from work that requires a cloud provider, isolated
+environment, or team approval.
+
+| Area | Status | Evidence / next step |
+| --- | --- | --- |
+| PriorityClasses, feature fallback, CPU/custom HPA, Prometheus alerts, and bounded load/soak | Completed and verified | Existing manifests, browser checks, live API/rule checks, server-side dry-runs, and the JSON reports above. |
+| Feature ConfigMap manifest | Implemented; server-side dry-run passed, not applied | The manifest is separate from resources already deployed and live-verified; this review did not apply it. |
+| Cloud node autoscaling | Blocked: cloud environment/provider not identified | Only Docker Desktop's single Docker-managed node is available. Use the provider-neutral plan below after the team selects a cloud provider and test cluster. |
+| Full chaos testing | Planned, not tested | Only the one-request HTTP 404 and local connection-refusal checks were run. They do not test pod, node, or network resilience. |
+| 20x load testing | Pending, not run | Existing harness is capped at two users and 300 seconds. A separate isolated target, baseline, capacity budget, and approval are required. |
+| HTTP success/latency SLO alerts | Blocked on instrumentation | Prometheus currently has Kubernetes/cAdvisor metrics, but no StreamFlex HTTP request counter or latency histogram. Do not report the HTTP SLO as measured. |
+
+### Cloud node autoscaler plan (not deployed)
+
+The current context is `docker-desktop`; the cluster has one node,
+`desktop-control-plane`, with provider ID
+`kind://docker/desktop/desktop-control-plane`. No cloud provider or managed
+node pool is identified in the project or cluster. Docker Desktop owns the
+local node lifecycle and does not expose a cloud autoscaling group/node pool
+for Cluster Autoscaler to resize. The Kubernetes HPA scales pods, not nodes.
+No cloud autoscaler is installed or claimed to be working.
+
+After the team chooses a provider and supplies an approved non-production
+cluster, implementation should be provider-specific and reviewed before
+deployment:
+
+1. Select a dedicated managed node pool/node group with team-approved
+   minimum, desired, and maximum size, instance shape, zones, labels, taints,
+   quotas, and budget limits. Keep it separate from production pools.
+2. Provide least-privilege cloud identity for the autoscaler to discover and
+   adjust only that pool. Configure the provider's required tags/resource
+   groups and workload identity or service-account binding; do not embed
+   credentials in manifests.
+3. Pin a Cluster Autoscaler version compatible with the selected Kubernetes
+   version and provider. Review discovery flags, scale-down behavior,
+   disruption budgets, node-group boundaries, and resource requests before
+   rollout.
+4. Validate first in staging: inspect controller logs/events and node-pool
+   state, schedule an approved disposable workload that cannot fit, verify a
+   node is added and the workload becomes schedulable, then test scale-down
+   only within approved pool limits. Record actual cloud events and costs.
+5. Define rollback to the prior autoscaler configuration and a human-operated
+   node-pool size before the test. Do not run these steps in Docker Desktop or
+   against production without owner approval.
+
+No provider-specific manifest is included because the provider is unknown.
+Permissions, pool sizing, costs, and scale-up/scale-down behavior remain
+unverified.
+
+### Non-destructive resilience plan
+
+Current configuration reviewed: stable has two replicas and HTTP `/`
+readiness/liveness probes; canary has one replica but no explicit readiness or
+liveness probes. Stable HPA bounds are 2–5 replicas with CPU target 50% and
+the configured network-bytes custom metric. The existing PDB has
+`minAvailable: 1` and selector `app: streamflex`, which matches both stable
+and canary pods; it is not a stable-only availability guarantee.
+
+| Scenario | Objective / expected result | Actual result | Status |
+| --- | --- | --- | --- |
+| One GET to a nonexistent app path | Record the returned HTTP code; no workload disruption | Canary returned 404; recorded in `tests/load/results/streamflex-canary-smoke-20261214-221342-282.json` | Executed; app-level check only |
+| One request to an unused loopback port | Test client error reporting; expect connection refusal | Connection refused; recorded in `tests/load/results/streamflex-stable-smoke-20261214-221348-827.json` | Executed; local harness only |
+| Readiness/liveness recovery | In a disposable namespace, verify a test workload becomes unready and recovers after the test fault is removed | Not run | Pending; requires isolated test resources and approval |
+| Pod eviction/restart and PDB behavior | In an isolated test namespace, verify availability and disruption-budget behavior without touching existing StreamFlex pods | Not run | Pending; do not use the current stable/canary workloads |
+| Node loss or network partition | Verify recovery across nodes and network boundaries | Not run | Blocked by the single-node local environment; requires approved multi-node staging |
+| Monitoring-stack failure | Verify alert/data-source behavior during a controlled monitoring fault | Not run | Pending; do not disrupt the shared monitoring namespace |
+
+Before any fault-injection test, create a separately approved test namespace
+with disposable workloads, explicit quotas/limits, and isolated Services.
+Capture baseline and after-state pod readiness/restarts, HPA status, and
+Prometheus alert state. Stop on unexpected effects outside that namespace.
+No Kubernetes failure injection has been performed; no existing deployment,
+node, network, or monitoring component should be disrupted for this plan.
+
+### 20x load-test plan (pending approval and isolated capacity)
+
+The completed low-intensity 30-second runs used two users and recorded 60
+requests each (nominally about 2 requests/second during the configured test
+window). This is one small sample, not a statistically established capacity
+baseline. The 120-second one-user soaks recorded 118 requests each. The
+current harness intentionally caps users at two and duration at 300 seconds;
+do not raise these limits or point a higher-volume tool at the existing stable
+or canary endpoints.
+
+Proposed procedure, only after an isolated test environment and owner approval:
+
+1. Use a disposable deployment with the same image/configuration and a
+   separate Service; verify resource requests/limits, quotas, HPA bounds,
+   node capacity, and monitoring before testing. Do not use a public or
+   production endpoint.
+2. Establish a repeatable baseline with at least three runs and calculate
+   actual throughput, error rate, p95 latency, and resource use. Define 20x
+   as twenty times that measured baseline, not as a guessed user count.
+3. Use a separately reviewed load generator capable of a controlled arrival
+   rate; advance through 1x, 2x, 5x, 10x, then 20x only when each stage meets
+   pre-agreed error, latency, resource, and pod-readiness gates.
+4. Stop immediately on unexpected 5xx/errors, sustained latency regression,
+   memory/CPU pressure, restarts/readiness failures, unschedulable replicas,
+   or HPA/node-pool limits. Save raw run output and Prometheus/HPA evidence.
+5. Do not change HPA limits or node-pool bounds to force a pass. Review
+   observed limits and rollback/cleanup with the environment owner.
+
+No 20x run has been executed. The baseline above is illustrative only and
+must be re-established in the isolated environment before setting a target.
+
+### HTTP SLO instrumentation plan (not implemented)
+
+The application is a static site served by the stock `nginx:alpine` image.
+The repository has no NGINX exporter/configuration, HTTP request counter,
+status-code series, or latency histogram; Prometheus scrape configuration
+currently provides Kubernetes/cAdvisor metrics instead. Browser-side counts
+would not be an aggregate server-side SLI. The existing 95% HTTP-success SLO
+therefore remains defined but **unmeasured**.
+
+A read-only query of the current Prometheus metric-name index on 2026-12-14
+found no StreamFlex, NGINX, or Ingress HTTP request/latency series. Generic
+Prometheus, Grafana, and Kubernetes API-server HTTP metrics are telemetry for
+those components, not StreamFlex application measurements. The only
+`streamflex_` series found was the network-receive recording metric described
+above.
+
+Candidate implementation, subject to application-owner review, is to expose
+bounded-cardinality NGINX access-log metrics through a reviewed exporter (or
+equivalent server-side instrumentation), including:
+
+- `streamflex_http_requests_total` with normalized route, method, and status
+  class/code labels.
+- Histogram family `streamflex_http_request_duration_seconds`, whose bucket
+  series are named `streamflex_http_request_duration_seconds_bucket` and
+  carry normalized route, method, and `le` labels.
+
+Never label metrics with raw URLs, query strings, user identifiers, or other
+unbounded values. Add the exporter/configuration and scrape target without
+replacing the existing Prometheus/Grafana stack; set resource requests/limits
+and a bounded scrape path. This requires changes to the NGINX image/workload
+and a staged rollout, so it was not attempted as part of this documentation
+work.
+
+After metrics are available, validate request totals and status codes with
+test traffic, confirm histogram buckets and Prometheus target health, then
+review candidate alerts with the team. A proposed error-rate alert is based
+on the five-minute ratio of non-2xx/3xx requests to all requests exceeding
+5%; a proposed p95-latency alert should use a threshold agreed after baseline
+measurement. Neither alert is configured or verified today. Continue to
+report the 95% HTTP SLO as not measurable until the series are scraped and
+validated.
+
+### Evidence and final integration checklist
+
+- [x] Kubernetes server-side dry-runs for the listed manifests; Helm rendering
+  for the pinned Prometheus Adapter chart.
+- [x] Existing Custom Metrics API/HPA metric and Prometheus alert loading
+  verified in the local cluster; see the commands and observations above.
+- [x] Stable/canary load and soak JSON reports and the two non-disruptive
+  single-request checks recorded above.
+- [ ] Screenshots of HPA metric status, Prometheus alert rule states, and
+  Grafana queries. No screenshot evidence is currently committed; capture it
+  from the approved staging environment without exposing credentials.
+- [ ] Provider selection, cloud credentials/permissions review, and isolated
+  node-pool validation.
+- [ ] Isolated chaos/resilience test approval and execution.
+- [ ] HTTP request/latency instrumentation, scrape validation, and approved
+  HTTP alert thresholds.
+- [ ] Staged 20x run only after baseline, capacity review, and explicit
+  approval.
+
+Final integration should first resolve the provider and test-environment
+owners, then approve instrumentation and isolated test plans. Review and
+attach the resulting evidence before claiming cloud autoscaling, chaos
+coverage, 20x capacity, or measured HTTP SLOs.
