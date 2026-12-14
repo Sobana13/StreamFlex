@@ -137,6 +137,30 @@ const menuToggle = document.getElementById("menuToggle");
 
 const mobileMenu = document.getElementById("mobileMenu");
 
+const searchStatus = document.getElementById("searchStatus");
+
+const videoStatus = document.getElementById("videoStatus");
+
+
+// ===================================
+// FEATURE AVAILABILITY
+// ===================================
+
+function isMovieSearchEnabled() {
+    return window.STREAMFLEX_FEATURES?.movieSearch !== false;
+}
+
+const movieSearchEnabled = isMovieSearchEnabled();
+
+const posterFallback = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600">' +
+    '<rect width="400" height="600" fill="#292929"/>' +
+    '<path d="M145 230h110v140H145zM165 250h70v100h-70z" fill="#555"/>' +
+    '<text x="200" y="420" fill="#ccc" font-family="Arial, sans-serif" ' +
+    'font-size="22" text-anchor="middle">Poster unavailable</text>' +
+    '</svg>'
+);
+
 
 // ===================================
 // CURRENT FILTER
@@ -151,17 +175,25 @@ let selectedLanguage = "All";
 
 function displayMovies(movieList) {
 
+    if (!movieGrid) {
+        return;
+    }
+
     movieGrid.innerHTML = "";
 
     if (movieList.length === 0) {
 
-        noResults.style.display = "block";
+        if (noResults) {
+            noResults.style.display = "block";
+        }
 
         return;
 
     }
 
-    noResults.style.display = "none";
+    if (noResults) {
+        noResults.style.display = "none";
+    }
 
     movieList.forEach((movie) => {
 
@@ -172,7 +204,7 @@ function displayMovies(movieList) {
         movieCard.innerHTML = `
 
             <img
-                src="${movie.poster}"
+                src="${movie.poster || ""}"
                 alt="${movie.title} poster"
                 class="movie-poster"
                 loading="lazy"
@@ -194,15 +226,26 @@ function displayMovies(movieList) {
 
         `;
 
+        const posterImage = movieCard.querySelector(".movie-poster");
+        if (posterImage) {
+            posterImage.addEventListener("error", () => {
+                posterImage.src = posterFallback;
+                posterImage.alt = movie.title + " poster unavailable";
+                posterImage.classList.add("poster-fallback");
+            }, { once: true });
+        }
+
         // Watch button functionality
 
         const watchButton = movieCard.querySelector(".watch-btn");
 
-        watchButton.addEventListener("click", () => {
+        if (watchButton) {
+            watchButton.addEventListener("click", () => {
 
-            playMovie(movie);
+                playMovie(movie);
 
-        });
+            });
+        }
 
         movieGrid.appendChild(movieCard);
 
@@ -216,17 +259,9 @@ function displayMovies(movieList) {
 // ===================================
 
 function searchMovies() {
-    if (!window.STREAMFLEX_FEATURES.movieSearch) {
-        movieGrid.innerHTML = "";
-        searchInput.disabled = true;
-        searchBtn.disabled = true;
-        noResults.style.display = "block";
-        noResults.textContent = "Movie Search is currently disabled.";
-        return;
-    }
-    const searchText = searchInput.value
-        .trim()
-        .toLowerCase();
+    const searchText = movieSearchEnabled && searchInput
+        ? searchInput.value.trim().toLowerCase()
+        : "";
 
     const filteredMovies = movies.filter((movie) => {
 
@@ -248,21 +283,25 @@ function searchMovies() {
 
 
 // Search button click
-searchBtn.addEventListener("click", (event) => {
-    event.preventDefault();
-    searchMovies();
-});
-
-// Search while typing
-searchInput.addEventListener("input", searchMovies);
-
-// Search when pressing Enter
-searchInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
+if (searchBtn) {
+    searchBtn.addEventListener("click", (event) => {
         event.preventDefault();
         searchMovies();
-    }
-});
+    });
+}
+
+// Search while typing
+if (searchInput) {
+    searchInput.addEventListener("input", searchMovies);
+
+// Search when pressing Enter
+    searchInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            searchMovies();
+        }
+    });
+}
 
 
 // ===================================
@@ -287,7 +326,7 @@ languageButtons.forEach((button) => {
 
         // Get selected language
 
-        selectedLanguage = button.dataset.language;
+        selectedLanguage = button.dataset.language || "All";
 
         // Display filtered movies
 
@@ -304,20 +343,45 @@ languageButtons.forEach((button) => {
 
 function playMovie(movie) {
 
-    videoTitle.textContent = "Now Playing: " + movie.title;
+    if (videoTitle) {
+        videoTitle.textContent = "Now Playing: " + movie.title;
+    }
 
-    videoModal.classList.add("show");
+    if (videoModal) {
+        videoModal.classList.add("show");
+    }
 
-    document.body.style.overflow = "hidden";
+    if (document.body) {
+        document.body.style.overflow = "hidden";
+    }
 
-    moviePlayer.load();
+    if (!moviePlayer || typeof moviePlayer.play !== "function") {
+        showVideoFallback();
+        return;
+    }
 
-    moviePlayer.play().catch(() => {
+    if (videoStatus) {
+        videoStatus.hidden = true;
+    }
 
-        console.log("Press play to start the demo video.");
+    try {
+        if (typeof moviePlayer.load === "function") {
+            moviePlayer.load();
+        }
 
-    });
+        const playback = moviePlayer.play();
+        if (playback && typeof playback.catch === "function") {
+            playback.catch(showVideoFallback);
+        }
+    } catch {
+        showVideoFallback();
+    }
+}
 
+function showVideoFallback() {
+    if (videoStatus) {
+        videoStatus.hidden = false;
+    }
 }
 
 
@@ -327,40 +391,52 @@ function playMovie(movie) {
 
 function closeVideo() {
 
-    videoModal.classList.remove("show");
+    if (videoModal) {
+        videoModal.classList.remove("show");
+    }
 
-    moviePlayer.pause();
+    if (moviePlayer && typeof moviePlayer.pause === "function") {
+        moviePlayer.pause();
 
-    moviePlayer.currentTime = 0;
+        if (moviePlayer.readyState > 0) {
+            moviePlayer.currentTime = 0;
+        }
+    }
 
-    document.body.style.overflow = "auto";
+    if (document.body) {
+        document.body.style.overflow = "auto";
+    }
 
 }
 
 
 // Close button
 
-closeModal.addEventListener("click", closeVideo);
+if (closeModal) {
+    closeModal.addEventListener("click", closeVideo);
+}
 
 
 // Close when clicking outside video container
 
-videoModal.addEventListener("click", (event) => {
+if (videoModal) {
+    videoModal.addEventListener("click", (event) => {
 
-    if (event.target === videoModal) {
+        if (event.target === videoModal) {
 
-        closeVideo();
+            closeVideo();
 
-    }
+        }
 
-});
+    });
+}
 
 
 // Close with Escape key
 
 document.addEventListener("keydown", (event) => {
 
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && videoModal && videoModal.classList.contains("show")) {
 
         closeVideo();
 
@@ -373,24 +449,27 @@ document.addEventListener("keydown", (event) => {
 // MOBILE MENU
 // ===================================
 
-menuToggle.addEventListener("click", () => {
+if (menuToggle && mobileMenu) {
+    menuToggle.addEventListener("click", () => {
 
-    mobileMenu.classList.toggle("show");
+        mobileMenu.classList.toggle("show");
 
-});
+    });
+}
 
 
 // Close mobile menu after clicking a link
 
-document.querySelectorAll(".mobile-menu a").forEach((link) => {
+if (mobileMenu) {
+    mobileMenu.querySelectorAll("a").forEach((link) => {
 
-    link.addEventListener("click", () => {
+        link.addEventListener("click", () => {
 
-        mobileMenu.classList.remove("show");
+            mobileMenu.classList.remove("show");
 
+        });
     });
-
-});
+}
 
 
 // ===================================
@@ -398,16 +477,23 @@ document.querySelectorAll(".mobile-menu a").forEach((link) => {
 // ===================================
 
 // Display all 20 movies when website loads
-
-if (window.STREAMFLEX_FEATURES.movieSearch) {
-    displayMovies(movies);
-} else {
-    movieGrid.innerHTML = "";
-    searchInput.disabled = true;
-    searchBtn.disabled = true;
-    noResults.style.display = "block";
-    noResults.textContent = "Movie Search is currently disabled.";
+if (searchInput) {
+    searchInput.disabled = !movieSearchEnabled;
 }
+
+if (searchBtn) {
+    searchBtn.disabled = !movieSearchEnabled;
+}
+
+if (searchStatus) {
+    searchStatus.hidden = movieSearchEnabled;
+}
+
+if (moviePlayer) {
+    moviePlayer.addEventListener("error", showVideoFallback);
+}
+
+searchMovies();
 
 console.log("Welcome to StreamFlex!");
 

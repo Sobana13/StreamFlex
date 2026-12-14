@@ -1,0 +1,28 @@
+prometheus:
+  url: http://monitoring-kube-prometheus-prometheus.monitoring.svc
+  port: 9090
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+rules:
+  default: false
+  custom:
+    - seriesQuery: 'streamflex_stable_network_receive_bytes_per_second{namespace!="",deployment!=""}'
+      resources:
+        overrides:
+          namespace:
+            resource: namespace
+          deployment:
+            resource: deployment
+      name:
+        matches: "^streamflex_stable_network_receive_bytes_per_second$"
+        as: streamflex_stable_network_receive_bytes_per_second
+      metricsQuery: |
+        sum(<<.Series>>{<<.LabelMatchers>>}) by (<<.GroupBy>>)
+  external: []

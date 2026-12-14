@@ -1,0 +1,129 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: streamflex-slo-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+    app.kubernetes.io/part-of: streamflex
+spec:
+  groups:
+    - name: streamflex.reliability
+      interval: 30s
+      rules:
+        - alert: StreamFlexStableDeploymentUnavailable
+          expr: |
+            max by (namespace, deployment) (
+              kube_deployment_status_replicas_available{
+                namespace="default",
+                deployment="streamflex-deployment"
+              }
+            ) < 1
+          for: 2m
+          labels:
+            severity: critical
+            service: streamflex
+          annotations:
+            summary: Stable StreamFlex deployment has no available replicas
+            description: >-
+              The stable StreamFlex deployment has reported zero available
+              replicas for 2 minutes. Check deployment and pod events,
+              readiness probes, and the stable service endpoints.
+
+        - alert: StreamFlexDesiredReplicasUnavailable
+          expr: |
+            max by (namespace, deployment) (
+              kube_deployment_status_replicas_available{
+                namespace="default",
+                deployment="streamflex-deployment"
+              }
+            )
+            < on (namespace, deployment)
+            max by (namespace, deployment) (
+              kube_deployment_spec_replicas{
+                namespace="default",
+                deployment="streamflex-deployment"
+              }
+            )
+          for: 10m
+          labels:
+            severity: warning
+            service: streamflex
+          annotations:
+            summary: Stable StreamFlex has fewer available replicas than desired
+            description: >-
+              At least one desired stable StreamFlex replica has been
+              unavailable for 10 minutes. Check pod scheduling, readiness,
+              resource pressure, and rollout status.
+
+        - alert: StreamFlexHighCpuUtilization
+          expr: |
+            100 *
+            sum by (namespace, pod) (
+              rate(container_cpu_usage_seconds_total{
+                namespace="default",
+                pod=~"streamflex-deployment-.*",
+                container="streamflex",
+                image!=""
+              }[5m])
+            )
+            / on (namespace, pod)
+            max by (namespace, pod) (
+              kube_pod_container_resource_requests{
+                namespace="default",
+                pod=~"streamflex-deployment-.*",
+                container="streamflex",
+                resource="cpu",
+                unit="core"
+              }
+            )
+            > 80
+          for: 10m
+          labels:
+            severity: warning
+            service: streamflex
+          annotations:
+            summary: Stable StreamFlex pod CPU usage is high
+            description: >-
+              Pod {{ $labels.pod }} has exceeded 80% of its requested CPU
+              for 10 minutes. Check the HPA, node capacity, and request
+              volume before changing resource settings.
+
+        - alert: StreamFlexPodRestartIncrease
+          expr: |
+            max by (namespace, pod, container) (
+              increase(kube_pod_container_status_restarts_total{
+                namespace="default",
+                pod=~"streamflex-(deployment|canary)-.*",
+                container="streamflex"
+              }[15m])
+            ) > 0
+          for: 1m
+          labels:
+            severity: warning
+            service: streamflex
+          annotations:
+            summary: A StreamFlex pod container restarted
+            description: >-
+              Container {{ $labels.container }} in pod {{ $labels.pod }}
+              restarted during the last 15 minutes. Check its previous
+              container logs and pod events.
+
+        - alert: StreamFlexPodNotReady
+          expr: |
+            max by (namespace, pod) (
+              kube_pod_status_ready{
+                namespace="default",
+                pod=~"streamflex-(deployment|canary)-.*",
+                condition="false"
+              }
+            ) == 1
+          for: 5m
+          labels:
+            severity: warning
+            service: streamflex
+          annotations:
+            summary: A StreamFlex pod has remained unready
+            description: >-
+              Pod {{ $labels.pod }} has reported Ready=False for 5 minutes.
+              Check readiness probe results, pod events, and application logs.

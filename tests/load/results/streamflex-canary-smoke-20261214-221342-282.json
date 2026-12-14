@@ -1,0 +1,37 @@
+﻿{
+    "generatedAtUtc":  "2026-12-14T16:43:42.2482835Z",
+    "target":  "canary",
+    "uri":  "http://127.0.0.1:18081/__member2_nonexistent_path__",
+    "mode":  "smoke",
+    "virtualUsers":  1,
+    "durationSeconds":  0,
+    "requests":  1,
+    "successfulRequests":  0,
+    "failedRequests":  1,
+    "successRatePercent":  0,
+    "averageResponseMs":  69.98,
+    "medianResponseMs":  69.98,
+    "p95ResponseMs":  69.98,
+    "maxResponseMs":  69.98,
+    "errors":  [
+                   {
+                       "timestampUtc":  "2026-12-14T16:43:42.0293173Z",
+                       "statusCode":  404,
+                       "responseTimeMs":  69.98,
+                       "error":  "HTTP 404"
+                   }
+               ],
+    "samples":  [
+                    {
+                        "timestampUtc":  "2026-12-14T16:43:42.0293173Z",
+                        "target":  "canary",
+                        "statusCode":  404,
+                        "success":  false,
+                        "responseTimeMs":  69.98,
+                        "error":  "HTTP 404",
+                        "PSComputerName":  "localhost",
+                        "RunspaceId":  "0d65c9ce-14c8-4bd3-8b18-1b84e0f98a17",
+                        "PSShowComputerName":  false
+                    }
+                ]
+}

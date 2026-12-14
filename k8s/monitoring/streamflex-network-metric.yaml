@@ -1,0 +1,30 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: streamflex-network-metric
+  namespace: monitoring
+  labels:
+    release: monitoring
+    app.kubernetes.io/part-of: streamflex
+spec:
+  groups:
+    - name: streamflex.network
+      interval: 30s
+      rules:
+        - record: streamflex_stable_network_receive_bytes_per_second
+          expr: |
+            sum by (namespace, deployment) (
+              label_replace(
+                sum by (namespace, pod) (
+                  rate(container_network_receive_bytes_total{
+                    namespace="default",
+                    pod=~"streamflex-deployment-.*",
+                    interface="eth0"
+                  }[2m])
+                ),
+                "deployment",
+                "streamflex-deployment",
+                "pod",
+                "streamflex-deployment-.*"
+              )
+            )

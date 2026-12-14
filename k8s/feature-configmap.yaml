@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: streamflex-feature-config
+  namespace: default
+data:
+  feature-config.js: |
+    window.STREAMFLEX_FEATURES = {
+        movieSearch: true
+    };
