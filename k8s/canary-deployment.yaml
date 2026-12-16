@@ -1,3 +1,4 @@
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,12 +15,18 @@ spec:
         app: streamflex
         version: canary
     spec:
+      priorityClassName: streamflex-app-priority
       containers:
         - name: streamflex
           image: sobana1312/streamflex:canary-v2
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
+          volumeMounts:
+            - name: feature-config-volume
+              mountPath: /usr/share/nginx/html/feature-config.js
+              subPath: feature-config.js
+              readOnly: true
           resources:
             requests:
               cpu: "100m"
@@ -27,3 +34,7 @@ spec:
             limits:
               cpu: "500m"
               memory: "128Mi"
+      volumes:
+        - name: feature-config-volume
+          configMap:
+            name: streamflex-feature-config

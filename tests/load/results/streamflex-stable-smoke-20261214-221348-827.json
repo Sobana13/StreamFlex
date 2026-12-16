@@ -1,0 +1,37 @@
+﻿{
+    "generatedAtUtc":  "2026-12-14T16:43:48.8002327Z",
+    "target":  "stable",
+    "uri":  "http://127.0.0.1:1/",
+    "mode":  "smoke",
+    "virtualUsers":  1,
+    "durationSeconds":  0,
+    "requests":  1,
+    "successfulRequests":  0,
+    "failedRequests":  1,
+    "successRatePercent":  0,
+    "averageResponseMs":  2134.1,
+    "medianResponseMs":  2134.1,
+    "p95ResponseMs":  2134.1,
+    "maxResponseMs":  2134.1,
+    "errors":  [
+                   {
+                       "timestampUtc":  "2026-12-14T16:43:46.4453526Z",
+                       "statusCode":  null,
+                       "responseTimeMs":  2134.1,
+                       "error":  "No connection could be made because the target machine actively refused it 127.0.0.1:1"
+                   }
+               ],
+    "samples":  [
+                    {
+                        "timestampUtc":  "2026-12-14T16:43:46.4453526Z",
+                        "target":  "stable",
+                        "statusCode":  null,
+                        "success":  false,
+                        "responseTimeMs":  2134.1,
+                        "error":  "No connection could be made because the target machine actively refused it 127.0.0.1:1",
+                        "PSComputerName":  "localhost",
+                        "RunspaceId":  "aa4e28b6-5c47-485e-9a16-90bb019bf7a2",
+                        "PSShowComputerName":  false
+                    }
+                ]
+}

@@ -1,0 +1,8 @@
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: streamflex-app-priority
+value: 100000
+globalDefault: false
+preemptionPolicy: Never
+description: "Priority class for StreamFlex application workloads"
